@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>所辦時數表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+<style>
+/* Layout: office ledger — one 1120px column, ruled header, underlined tabs, hairline tables; holidays printed in calendar red */
+:root{
+  --bg:#F1F4F3; --surface:#FFFFFF; --surface-2:#E7ECEA; --ink:#16201D; --muted:#56635E;
+  --line:#D3DBD7; --line-strong:#A9B5B0;
+  --accent:#1B5E66; --accent-ink:#FFFFFF; --accent-soft:#DDEBEC;
+  --holiday:#BF3326; --holiday-soft:#FBE7E3; --warn:#8F5600; --warn-soft:#FFF0D4; --ok:#2E7D4F;
+  --p0:#2F6FB3; --p1:#C2571A; --p2:#2E8B57; --p3:#8E44AD; --p4:#A87A00; --p5:#C2185B; --p6:#00838F; --p7:#5D6D7E;
+  --f-display:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-data:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111715; --surface:#19211F; --surface-2:#222C29; --ink:#E5ECE9; --muted:#9BA9A3;
+    --line:#2E3A36; --line-strong:#4A5853;
+    --accent:#6CC3C9; --accent-ink:#0A1A1C; --accent-soft:#1D3537;
+    --holiday:#FF7B6B; --holiday-soft:#3A201C; --warn:#F2B552; --warn-soft:#36290F; --ok:#5CC38A;
+    --p0:#71A9E8; --p1:#F0975C; --p2:#5CC38A; --p3:#C38DE2; --p4:#E2B84A; --p5:#F06C9C; --p6:#4FC8D3; --p7:#A3B2C2;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111715; --surface:#19211F; --surface-2:#222C29; --ink:#E5ECE9; --muted:#9BA9A3;
+  --line:#2E3A36; --line-strong:#4A5853;
+  --accent:#6CC3C9; --accent-ink:#0A1A1C; --accent-soft:#1D3537;
+  --holiday:#FF7B6B; --holiday-soft:#3A201C; --warn:#F2B552; --warn-soft:#36290F; --ok:#5CC38A;
+  --p0:#71A9E8; --p1:#F0975C; --p2:#5CC38A; --p3:#C38DE2; --p4:#E2B84A; --p5:#F06C9C; --p6:#4FC8D3; --p7:#A3B2C2;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:20px;padding-block:28px 72px}
+@media (max-width:560px){.wrap{padding-inline:16px;padding-block:20px 64px}}
+.num,.mono{font-family:var(--f-data);font-variant-numeric:tabular-nums}
+h1,h2,h3{text-wrap:balance}
+
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(26px,4.2vw,34px);letter-spacing:.06em;margin:0;line-height:1.2}
+.sub{margin:4px 0 0;color:var(--muted);font-size:14px}
+.status{font-size:13px;display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted)}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot,var(--line-strong))}
+.status[data-s="db"]{--dot:var(--ok)} .status[data-s="local"]{--dot:var(--warn)} .status[data-s="ro"]{--dot:var(--accent)} .status[data-s="err"]{--dot:var(--holiday)}
+
+nav.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 24px;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{appearance:none;border:0;background:none;font:inherit;font-weight:500;color:var(--muted);padding:12px 14px 9px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav.tabs button:hover{color:var(--ink)}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:var(--r);padding:7px 14px;cursor:pointer;font-weight:500;font-size:14px;line-height:1.4;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--accent)}
+.btn.ghost:hover{background:var(--accent-soft)}
+.btn.danger{color:var(--holiday);border-color:color-mix(in srgb,var(--holiday) 45%,var(--line))}
+.btn.danger.armed{background:var(--holiday);color:var(--surface);border-color:var(--holiday)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.icon-btn{appearance:none;width:36px;height:36px;border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r);cursor:pointer;font-size:18px;line-height:1;display:inline-grid;place-items:center}
+.icon-btn:hover{border-color:var(--ink)}
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:7px 10px;min-width:0;max-width:100%}
+input:hover,select:hover{border-color:var(--ink)}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld>span{font-size:13px;color:var(--muted);font-weight:500}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.err{font-size:13px;color:var(--holiday);margin:0}
+
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.seg button{appearance:none;border:0;background:none;padding:7px 14px;cursor:pointer;font-weight:500;font-size:14px;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line-strong)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+
+h2.period{font-family:var(--f-display);font-weight:700;font-size:clamp(24px,3.6vw,30px);margin:0;letter-spacing:.03em}
+h3{font-family:var(--f-display);font-weight:700;font-size:19px;margin:0}
+.sec{display:flex;flex-direction:column;gap:14px;margin-top:36px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
+
+.rangebar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:22px}
+.monthnav,.customnav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.meta{margin:6px 0 0;color:var(--muted)}
+.meta b{color:var(--ink);font-family:var(--f-data);font-weight:600}
+.holchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.holchip{font-size:13px;color:var(--holiday);background:var(--holiday-soft);border-radius:4px;padding:2px 8px}
+.notice{border:1px solid var(--line);border-left-width:4px;border-left-color:var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:var(--r);font-size:14px;margin-top:14px}
+.notice.info{border-left-color:var(--accent);background:var(--accent-soft)}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:22px}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{padding:12px}.tile .big{font-size:28px}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .who{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}
+.sw{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
+.tile .big{font-family:var(--f-data);font-weight:600;font-size:36px;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.tile .big small{font-family:var(--f-body);font-size:14px;font-weight:500;color:var(--muted);margin-left:4px;letter-spacing:0}
+.tile .split{font-size:13px;color:var(--muted)}
+.adjv{color:var(--warn);font-family:var(--f-data)}
+.tile .st{font-size:12.5px;color:var(--accent)}
+.notes{display:flex;flex-direction:column;gap:6px;margin-top:14px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);font-size:14px}
+.notes h4{margin:0;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:.04em}
+.notes ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+.notes-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.notes-ta{width:100%;min-height:5em;resize:vertical;field-sizing:content;font-size:14px;line-height:1.7}
+.notes-text{white-space:pre-wrap;font-size:14px;line-height:1.7}
+
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+table.tbl{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.tbl th,.tbl td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl thead th{font-size:12.5px;font-weight:500;color:var(--muted);letter-spacing:.04em;background:var(--surface-2);white-space:nowrap}
+.tbl td.n,.tbl th.n{text-align:right;font-family:var(--f-data);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl .note{font-size:13px;color:var(--muted);min-width:180px}
+.note .hol{color:var(--holiday)}
+.tbl td.zero{color:var(--muted)}
+.tbl .sub-adj{display:block;font-size:11.5px;color:var(--warn);font-weight:400}
+.tbl .sub-st{display:block;font-size:11.5px;color:var(--accent);font-weight:400}
+.wk{white-space:nowrap}
+.wk .mono{font-size:13px;color:var(--muted);margin-left:6px}
+
+.cal{display:grid;grid-template-columns:repeat(7,minmax(96px,1fr));min-width:720px;border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--surface)}
+.cal-h{font-size:12.5px;color:var(--muted);text-align:center;padding:6px 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface-2)}
+.cal-h.we{color:var(--holiday)}
+.cd{min-height:96px;padding:6px 7px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px;min-width:0}
+.cd.we{background:var(--surface-2)}
+.cd.hol{background:var(--holiday-soft)}
+.cd.out{opacity:.35}
+.cd-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.cd-num{font-family:var(--f-data);font-weight:600;font-size:14px}
+.cd.hol .cd-num,.cd.we .cd-num{color:var(--holiday)}
+.cd.cwork .cd-num{color:var(--ink)}
+.today{font-size:11px;background:var(--ink);color:var(--bg);border-radius:3px;padding:0 5px}
+.cd-name{font-size:12px;color:var(--holiday);line-height:1.35}
+.cd.cwork .cd-name{color:var(--accent)}
+.minis{display:flex;flex-wrap:wrap;gap:3px}
+.mini{font-size:12px;line-height:1.5;padding:0 5px;border-radius:3px;background:color-mix(in srgb,var(--c) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);white-space:nowrap}
+.mini b{font-family:var(--f-data);font-weight:500}
+.mini.adj{border-style:dashed}
+.nosched{font-size:11.5px;color:var(--warn)}
+.cd-note{font-size:11.5px;color:var(--accent);line-height:1.35}
+
+.sched-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:820px){.sched-layout{grid-template-columns:minmax(0,1fr)}}
+.plist{display:flex;flex-direction:column;gap:10px;min-width:0}
+.plist-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.plist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pitem{appearance:none;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:9px 12px;cursor:pointer;display:flex;flex-direction:column;gap:1px}
+.pitem:hover{border-color:var(--line-strong)}
+.pitem[aria-current="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pname{font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pdate{font-size:13px;color:var(--muted);font-family:var(--f-data)}
+.badge{font-size:11.5px;font-weight:500;color:var(--accent);background:var(--accent-soft);border-radius:3px;padding:0 6px}
+.editor{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ed-fields{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:560px){.ed-fields{grid-template-columns:minmax(0,1fr)}}
+.palette{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pal-label{font-size:13px;color:var(--muted);margin-right:4px}
+.pal{appearance:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;padding:4px 12px 4px 8px;cursor:pointer;font-weight:500}
+.pal[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 22%,var(--surface));border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.pal.erase{--c:var(--muted);padding-left:12px}
+table.sgrid{border-collapse:collapse;width:100%;min-width:520px;background:var(--surface);border:1px solid var(--line);user-select:none;-webkit-user-select:none}
+.sgrid th,.sgrid td{border:1px solid var(--line);padding:0}
+.sgrid thead th{font-size:13px;font-weight:500;color:var(--muted);background:var(--surface-2);padding:6px}
+.sgrid tbody th{text-align:left;padding:6px 10px;white-space:nowrap;font-weight:500;width:1%}
+.sgrid .t{font-family:var(--f-data);font-size:13.5px;display:block}
+.sgrid .hrs{font-size:12px;color:var(--muted)}
+.sgrid tr.brk th,.sgrid tr.brk td{background:var(--surface-2);font-size:12px;color:var(--muted);padding:3px 10px;text-align:left}
+.cell{appearance:none;display:block;width:100%;min-height:46px;border:0;background:transparent;cursor:pointer;font-weight:700;font-size:15px;color:var(--ink)}
+.cell.on{background:color-mix(in srgb,var(--c) 20%,var(--surface));box-shadow:inset 3px 0 0 var(--c)}
+.cell:not(:disabled):hover{outline:2px solid var(--line-strong);outline-offset:-2px}
+.cell:disabled{cursor:default}
+.cell small{display:block;font-size:11px;font-weight:500;color:var(--muted);line-height:1.2}
+.weekly{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:14px}
+.weekly .lbl{color:var(--muted)}
+.weekly span.w{display:inline-flex;align-items:center;gap:6px}
+.weekly b{font-family:var(--f-data);font-weight:600}
+.ed-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px solid var(--line)}
+.stbox{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px dashed var(--line-strong);border-radius:var(--r)}
+.sth{margin:0;font-size:15px;font-weight:700}
+.stlist{display:flex;flex-direction:column;gap:6px}
+.strow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.stform{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;align-items:end}
+
+.two{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tag{font-size:12px;border-radius:3px;padding:1px 7px;white-space:nowrap}
+.tag.hol{color:var(--holiday);background:var(--holiday-soft)}
+.tag.work{color:var(--accent);background:var(--accent-soft)}
+.tag.mut{color:var(--muted);background:var(--surface-2)}
+.eff{font-family:var(--f-data);font-size:13.5px;white-space:nowrap}
+.eff .minus{color:var(--holiday)} .eff .plus{color:var(--ok)} .eff .info{color:var(--muted);white-space:normal}
+
+.plist-rows{display:flex;flex-direction:column;gap:8px}
+.prow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.prow input[type=text]{flex:1 1 140px}
+.swbtn{appearance:none;width:30px;height:30px;border-radius:6px;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line-strong);background:var(--c);cursor:pointer;flex:none}
+.srow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.srow .hrs{font-family:var(--f-data);font-size:13.5px;color:var(--muted);min-width:64px}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px;align-items:start}
+.about{max-width:68ch}
+.about li{margin-bottom:4px}
+
+.empty{background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--r);padding:28px 22px;display:flex;flex-direction:column;gap:12px;align-items:flex-start;max-width:640px}
+.empty h3{font-size:20px}
+.loading{color:var(--muted);padding:40px 0}
+.copybox{width:100%;min-height:120px;font-family:var(--f-data);font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;z-index:20;max-width:calc(100% - 32px);text-align:center}
+.foot{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.foot a{color:inherit}
+@media (prefers-reduced-motion:no-preference){.toast{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translate(-50%,6px)}}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>所辦時數表</h1>
+      <p class="sub">工讀生排班與時數・依台灣上班日自動扣除國定假日</p>
+    </div>
+    <span class="status" id="status" data-s="loading">讀取中</span>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="功能">
+    <button role="tab" data-tab="summary">時數總表</button>
+    <button role="tab" data-tab="schedules">班表</button>
+    <button role="tab" data-tab="adjust">請假與調整</button>
+    <button role="tab" data-tab="holidays">假日</button>
+    <button role="tab" data-tab="settings">設定</button>
+  </nav>
+  <main id="main"><p class="loading">正在讀取班表資料…</p></main>
+  <p class="foot">國定假日依行政院人事行政總處公布之 115 年（2026）、116 年（2027）政府行政機關辦公日曆表內建。颱風假、校內停班等請在「假日」分頁加入。</p>
+</div>
+<div id="toast-host" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- 國定假日（含補假；週末者僅供顯示） ---------- */
+const HOLIDAYS = {
+  '2026-01-01':'開國紀念日','2026-02-15':'小年夜','2026-02-16':'農曆除夕','2026-02-17':'春節','2026-02-18':'春節','2026-02-19':'春節',
+  '2026-02-20':'春節補假','2026-02-27':'和平紀念日補假','2026-02-28':'和平紀念日','2026-04-03':'兒童節補假','2026-04-04':'兒童節',
+  '2026-04-05':'清明節','2026-04-06':'清明節補假','2026-05-01':'勞動節','2026-06-19':'端午節','2026-09-25':'中秋節',
+  '2026-09-28':'教師節（孔子誕辰紀念日）','2026-10-09':'國慶日補假','2026-10-10':'國慶日','2026-10-25':'臺灣光復暨金門古寧頭大捷紀念日',
+  '2026-10-26':'光復節補假','2026-12-25':'行憲紀念日',
+  '2027-01-01':'開國紀念日','2027-02-04':'小年夜','2027-02-05':'農曆除夕','2027-02-06':'春節','2027-02-07':'春節','2027-02-08':'春節',
+  '2027-02-09':'春節補假','2027-02-10':'春節補假','2027-02-28':'和平紀念日','2027-03-01':'和平紀念日補假','2027-04-04':'兒童節',
+  '2027-04-05':'清明節','2027-04-06':'兒童節補假','2027-04-30':'勞動節補假','2027-05-01':'勞動節','2027-06-09':'端午節',
+  '2027-09-15':'中秋節','2027-09-28':'教師節（孔子誕辰紀念日）','2027-10-10':'國慶日','2027-10-11':'國慶日補假',
+  '2027-10-25':'臺灣光復暨金門古寧頭大捷紀念日','2027-12-24':'行憲紀念日補假','2027-12-25':'行憲紀念日','2027-12-31':'元旦補假（2028 開國紀念日）'
+};
+const HOLIDAY_YEARS = [2026, 2027];
+const WD = ['日','一','二','三','四','五','六'];
+const DEFAULT_SLOTS = [['s1','09:00','10:00'],['s2','10:00','11:00'],['s3','11:00','12:00'],['s4','13:30','14:00'],['s5','14:00','15:00'],['s6','15:00','16:00'],['s7','16:00','17:00']].map(([id,start,end]) => ({id,start,end}));
+const TABS = ['summary','schedules','adjust','holidays','settings'];
+const ADJ_TYPES = {leave:'請假', extra:'加班', swap:'代班'};
+const LS_DATA = 'suoban-hours-local-v1', LS_UI = 'suoban-hours-ui-v1';
+
+/* ---------- 日期工具（全部以 UTC 計，避免時區誤差） ---------- */
+const pad = n => String(n).padStart(2,'0');
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(Date.UTC(y,m-1,d)); };
+const fmtD = dt => dt.getUTCFullYear()+'-'+pad(dt.getUTCMonth()+1)+'-'+pad(dt.getUTCDate());
+const addDays = (s,n) => { const d = parseD(s); d.setUTCDate(d.getUTCDate()+n); return fmtD(d); };
+const wday = s => parseD(s).getUTCDay();
+const mondayOf = s => { const w = wday(s); return addDays(s, w === 0 ? -6 : 1 - w); };
+const shortD = s => { const d = parseD(s); return (d.getUTCMonth()+1)+'/'+d.getUTCDate(); };
+const shortDW = s => shortD(s)+'（'+WD[wday(s)]+'）';
+const fullD = s => s ? s.slice(0,4)+'/'+(+s.slice(5,7))+'/'+(+s.slice(8,10)) : '';
+const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+function todayTPE(){ const d = new Date(Date.now() + 8*3600e3); return fmtD(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))); }
+function monthRange(ym){ const [y,m] = ym.split('-').map(Number); const last = new Date(Date.UTC(y,m,0)).getUTCDate(); return {from:`${y}-${pad(m)}-01`, to:`${y}-${pad(m)}-${pad(last)}`}; }
+const toMin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t||''); return m ? (+m[1])*60 + (+m[2]) : NaN; };
+const slotHours = sl => { const a = toMin(sl.start), b = toMin(sl.end); return (isFinite(a) && isFinite(b) && b > a) ? (b-a)/60 : 0; };
+const fmt = n => { n = Math.round(n*100)/100; return String(Object.is(n,-0) ? 0 : n); };
+const fmtSigned = n => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const ci = c => { const n = Math.floor(+c); return n >= 0 && n <= 7 ? n : 0; };
+const pc = p => `--c:var(--p${ci(p && p.color)})`;
+const clone = o => JSON.parse(JSON.stringify(o ?? null));
+
+/* ---------- 狀態 ---------- */
+const today = todayTPE();
+const S = {settings:null, schedules:{}, customDays:{}, adjustments:{}, notes:{}};
+const loaded = {settings:false, schedules:false, customDays:false, adjustments:false, notes:false};
+let mode = 'loading', canWrite = true, DB = null, connErr = false;
+const ui = {
+  tab:'summary', range:{mode:'month', ym:today.slice(0,7), from:monthRange(today.slice(0,7)).from, to:monthRange(today.slice(0,7)).to},
+  sel:null, paint:undefined, holYear:+today.slice(0,4), adjAll:false,
+  adj:{type:'leave', date:today, person:'', sub:'', hours:'', note:'', touched:false, keep:false, err:''},
+  day:{date:'', type:'off', name:'', as:'1', err:''},
+  newPerson:'', newSlot:{start:'', end:''}, slotErr:'', confirm:null, copyText:null,
+  st:{wd:'5', from:'', to:'', worker:'', note:'', err:''}
+};
+try { const u = JSON.parse(localStorage.getItem(LS_UI) || 'null'); if (u && TABS.includes(u.tab)) ui.tab = u.tab; } catch (e) {}
+if (TABS.includes(location.hash.slice(1))) ui.tab = location.hash.slice(1);
+function saveUI(){ try { localStorage.setItem(LS_UI, JSON.stringify({tab:ui.tab})); } catch (e) {} }
+
+const people = () => (S.settings && Array.isArray(S.settings.people)) ? S.settings.people : [];
+const personById = id => people().find(p => p.id === id) || null;
+const slots = () => ((S.settings && Array.isArray(S.settings.slots)) ? S.settings.slots : []).filter(s => slotHours(s) > 0).slice().sort((a,b) => toMin(a.start) - toMin(b.start));
+
+/* ---------- 計算核心 ---------- */
+function dayInfo(ds){
+  const w = wday(ds), c = S.customDays[ds], nat = HOLIDAYS[ds];
+  if (c && c.type === 'off') return {work:false, name:c.name || '停班', kind:'custom-off', w};
+  if (c && c.type === 'work') { const a = +c.asWeekday; return {work:true, name:c.name || '補班', kind:'custom-work', as:(a >= 1 && a <= 5) ? a : (w >= 1 && w <= 5 ? w : 1), w}; }
+  if (w === 0 || w === 6) return {work:false, name:nat || '', kind:nat ? 'weekend-holiday' : 'weekend', w};
+  if (nat) return {work:false, name:nat, kind:'holiday', w};
+  return {work:true, name:'', kind:'work', as:w, w};
+}
+function periodFor(ds){
+  let best = null;
+  for (const [id,p] of Object.entries(S.schedules)) {
+    if (!p || !isDate(p.start) || p.start > ds) continue;
+    if (isDate(p.end) && p.end < ds) continue;
+    if (!best || p.start > best.p.start || (p.start === best.p.start && id > best.id)) best = {id, p};
+  }
+  return best;
+}
+function scheduledFor(ds){
+  const info = dayInfo(ds), out = {};
+  if (!info.work) return {info, out, period:null};
+  const per = periodFor(ds);
+  if (per) {
+    const col = (per.p.grid && per.p.grid[info.as]) || {};
+    for (const sl of slots()) { const pid = col[sl.id]; if (pid && personById(pid)) out[pid] = (out[pid] || 0) + slotHours(sl); }
+  }
+  return {info, out, period:per};
+}
+function adjEffects(a){
+  const h = Math.abs(+a.hours) || 0;
+  if (a.type === 'leave') return [[a.person, -h]];
+  if (a.type === 'extra') return [[a.person, h]];
+  if (a.type === 'swap') return a.keep ? [] : [[a.person, -h], [a.sub, h]];
+  return [];
+}
+function compute(from, to){
+  const ps = people(), tot = {};
+  ps.forEach(p => tot[p.id] = {sched:0, adj:0, st:{}});
+  const byDate = {};
+  Object.values(S.adjustments).forEach(a => { if (a && isDate(a.date) && a.date >= from && a.date <= to) (byDate[a.date] = byDate[a.date] || []).push(a); });
+  const days = [], weeks = [], holidays = [], uncovered = [], standins = {};
+  let wk = null, workdays = 0;
+  for (let ds = from; ds <= to; ds = addDays(ds,1)) {
+    const {info, out, period} = scheduledFor(ds);
+    const adj = {};
+    (byDate[ds] || []).forEach(a => adjEffects(a).forEach(([pid,h]) => { if (pid && tot[pid]) adj[pid] = (adj[pid] || 0) + h; }));
+    const mon = mondayOf(ds);
+    if (!wk || wk.mon !== mon) { wk = {mon, from:ds, to:ds, first:null, last:null, workdays:0, sched:{}, adj:{}, st:{}, notes:[]}; weeks.push(wk); }
+    wk.to = ds;
+    if (info.work) { workdays++; wk.workdays++; if (!wk.first) wk.first = ds; wk.last = ds; if (!period) uncovered.push(ds); }
+    if (info.kind === 'holiday' || info.kind === 'custom-off') { holidays.push({ds, name:info.name}); wk.notes.push({t:shortD(ds)+' '+info.name, k:'hol'}); }
+    if (info.kind === 'custom-work') wk.notes.push({t:shortD(ds)+' '+info.name+'（上班）', k:'info'});
+    for (const pid in out) { tot[pid].sched += out[pid]; wk.sched[pid] = (wk.sched[pid] || 0) + out[pid]; }
+    for (const pid in adj) { tot[pid].adj += adj[pid]; wk.adj[pid] = (wk.adj[pid] || 0) + adj[pid]; }
+    const dayst = [], swaps = [];
+    if (info.work && period && Array.isArray(period.p.standins)) {
+      const col = (period.p.grid && period.p.grid[info.as]) || {};
+      period.p.standins.forEach(st => {
+        if (!st || +st.wd !== info.as || !Array.isArray(st.slots)) return;
+        const worker = st.worker || '代班者', label = stLabel(st);
+        slots().forEach(sl => {
+          const pid = col[sl.id];
+          if (!st.slots.includes(sl.id) || !pid || !tot[pid]) return;
+          const hrs = slotHours(sl), key = worker + '|' + pid + '|' + st.wd + '|' + label;
+          const rec = standins[key] = standins[key] || {worker, pid, wd:+st.wd, label, note:st.note || '', hours:0, dates:[]};
+          rec.hours += hrs; if (rec.dates[rec.dates.length - 1] !== ds) rec.dates.push(ds);
+          tot[pid].st[worker] = (tot[pid].st[worker] || 0) + hrs;
+          wk.st[pid] = wk.st[pid] || {}; wk.st[pid][worker] = (wk.st[pid][worker] || 0) + hrs;
+          const dr = dayst.find(x => x.worker === worker && x.pid === pid);
+          if (dr) dr.hours += hrs; else dayst.push({worker, pid, hours:hrs});
+        });
+      });
+    }
+    (byDate[ds] || []).forEach(a => {
+      if (a.type !== 'swap' || !a.keep) return;
+      const p = personById(a.person), q = personById(a.sub);
+      const t = (q ? q.name : '') + '代' + (p ? p.name : '') + '上班';
+      swaps.push(t); wk.notes.push({t:shortD(ds) + ' ' + t, k:'info'});
+    });
+    days.push({ds, info, out, adj, period, adjList:byDate[ds] || [], st:dayst, swaps});
+  }
+  return {from, to, days, weeks, tot, workdays, holidays, uncovered, standins:Object.values(standins)};
+}
+function weeklyHours(sc){
+  const res = {};
+  const g = (sc && sc.grid) || {};
+  for (let wd = 1; wd <= 5; wd++) for (const sl of slots()) { const pid = g[wd] && g[wd][sl.id]; if (pid && personById(pid)) res[pid] = (res[pid] || 0) + slotHours(sl); }
+  return res;
+}
+function stLabel(st){ const ss = slots().filter(s => (st.slots || []).includes(s.id)); return ss.length ? ss[0].start + '–' + ss[ss.length - 1].end : ''; }
+window.__hours = {compute, dayInfo, S};
+
+/* ---------- 資料存取（Google Apps Script：資料存在 Google 試算表的「資料」工作表） ---------- */
+const chains = {}, dirty = {}, timers = {};
+let dirtyVer = 0, rev = null, pendingWrites = 0, writeSeq = 0, loadErr = false;
+// 這個網頁放在 GitHub Pages，透過 Google Apps Script 的 API 讀寫同一份 Google 試算表
+const API = 'https://script.google.com/macros/s/AKfycbxBCul__d6fYbBmbsAB0Jw9-XhT0lfaZPfhTyswq7jzUxjhKPEoVw60vKVlfqtU4ywsHQ/exec';
+const hasGas = true;
+async function gas(fn, ...args){
+  let res;
+  if (fn === 'getAll') {
+    const q = new URLSearchParams({api: 'getAll', t: String(Date.now())});
+    if (args[0] !== null && args[0] !== undefined) q.set('since', String(args[0]));
+    res = await fetch(API + '?' + q, {cache: 'no-store'});
+  } else {
+    const [coll, id, json] = args;
+    res = await fetch(API, {method: 'POST', body: JSON.stringify({fn, coll, id, json})});
+  }
+  if (!res.ok) throw new Error('連線錯誤 ' + res.status);
+  let out;
+  try { out = await res.json(); } catch (e) { throw new Error('伺服器回應格式不對'); }
+  if (!out.ok) throw new Error(out.error || '伺服器錯誤');
+  return out.result;
+}
+function setState(coll, id, data){
+  if (coll === 'settings') S.settings = data; else if (data === null) delete S[coll][id]; else S[coll][id] = data;
+}
+function saveLocal(){ try { localStorage.setItem(LS_DATA, JSON.stringify(S)); } catch (e) {} }
+function loadLocal(){
+  try { const d = JSON.parse(localStorage.getItem(LS_DATA) || 'null'); if (d) { S.settings = d.settings || null; S.schedules = d.schedules || {}; S.customDays = d.customDays || {}; S.adjustments = d.adjustments || {}; S.notes = d.notes || {}; } } catch (e) {}
+  Object.keys(loaded).forEach(k => loaded[k] = true);
+}
+function applyData(d){
+  S.settings = d.settings || null;
+  S.customDays = d.customDays || {};
+  S.adjustments = d.adjustments || {};
+  S.notes = d.notes || {};
+  const sc = d.schedules || {};
+  Object.keys(dirty).forEach(id => { if (S.schedules[id]) sc[id] = S.schedules[id]; });
+  S.schedules = sc;
+}
+function write(coll, id, data){
+  setState(coll, id, data);
+  writeSeq++;
+  if (mode !== 'gas') { saveLocal(); return Promise.resolve(); }
+  const key = coll + '/' + id;
+  const run = async () => {
+    pendingWrites++;
+    try {
+      const r = await gas('put', coll, id, data === null ? null : JSON.stringify(data));
+      if (connErr) { connErr = false; updateStatus(); }
+      // 只有在中間沒有別人寫入時才沿用版本號，否則下次同步重新抓全部
+      rev = (rev !== null && Number(r) === Number(rev) + 1) ? String(r) : null;
+      if (rev === null) setTimeout(refresh, 1500);
+    } finally { pendingWrites--; }
+  };
+  const p = (chains[key] || Promise.resolve()).catch(() => {}).then(run);
+  chains[key] = p;
+  p.catch(writeError);
+  return p;
+}
+function writeError(e){
+  connErr = true; updateStatus();
+  toast('儲存失敗，請檢查網路後重新整理' + (e && e.message ? '（' + e.message + '）' : ''));
+}
+async function refresh(){
+  if (mode !== 'gas' || pendingWrites > 0 || document.hidden) return;
+  const seq = writeSeq;
+  try {
+    const res = JSON.parse(await gas('getAll', rev));
+    if (connErr) { connErr = false; updateStatus(); }
+    if (res.data && pendingWrites === 0 && seq === writeSeq) { rev = String(res.rev); applyData(res.data); requestRender(); }
+  } catch (e) { connErr = true; updateStatus(); }
+}
+function editSched(fn, delay){
+  const id = ui.sel; if (!id || !S.schedules[id]) return;
+  const sc = clone(S.schedules[id]); fn(sc); S.schedules[id] = sc;
+  const v = ++dirtyVer; dirty[id] = v;
+  clearTimeout(timers[id]);
+  timers[id] = setTimeout(async () => {
+    try { await write('schedules', id, S.schedules[id]); } catch (e) {}
+    if (dirty[id] === v) delete dirty[id];
+  }, delay ?? 0);
+}
+
+async function boot(){
+  render();
+  if (!hasGas) { mode = 'local'; loadLocal(); updateStatus(); render(); return; }
+  try { const res = JSON.parse(await gas('getAll', null)); rev = String(res.rev); applyData(res.data); }
+  catch (e) { loadErr = true; connErr = true; }
+  mode = 'gas';
+  Object.keys(loaded).forEach(k => loaded[k] = true);
+  updateStatus(); render();
+  setInterval(refresh, 40000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+}
+function updateStatus(){
+  const el = document.getElementById('status');
+  let s = 'loading', t = '讀取中';
+  if (connErr) { s = 'err'; t = '連線中斷'; }
+  else if (mode === 'gas') { s = 'db'; t = '共用資料・存在 Google 試算表'; }
+  else if (mode === 'local') { s = 'local'; t = '本機模式・只存在此瀏覽器'; }
+  el.dataset.s = s; el.textContent = t;
+}
+
+/* ---------- 共用元件 ---------- */
+let toastTimer = null;
+function toast(msg){
+  const host = document.getElementById('toast-host');
+  host.innerHTML = `<div class="toast">${esc(msg)}</div>`;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => host.innerHTML = '', 2600);
+}
+function currentRange(){
+  if (ui.range.mode === 'month') return monthRange(ui.range.ym);
+  let {from, to} = ui.range;
+  if (!isDate(from)) from = today; if (!isDate(to)) to = from;
+  if (to < from) [from, to] = [to, from];
+  return {from, to};
+}
+function noteKey(r){ return ui.range.mode === 'month' ? ui.range.ym : r.from + '_' + r.to; }
+function autoNoteText(c){ return c.standins.map(s => { const p = personById(s.pid); return `星期${WD[s.wd]} ${s.label} 由${s.worker}上班${s.note ? '（' + s.note + '）' : ''}，時數計入${p ? p.name : ''}：本期間共 ${fmt(s.hours)} 小時（${s.dates.map(shortD).join('、')}）`; }).join('\n'); }
+function noteTextFor(r, c){ const s = S.notes[noteKey(r)]; return s && typeof s.text === 'string' ? s.text : autoNoteText(c); }
+function rangeTitle(r){
+  if (ui.range.mode === 'month') { const [y,m] = ui.range.ym.split('-'); return `${y} 年 ${+m} 月`; }
+  return `${fullD(r.from)} – ${fullD(r.to)}`;
+}
+function periodLabel(p){ return isDate(p.end) ? `${fullD(p.start)} – ${fullD(p.end)}` : `${fullD(p.start)} 起`; }
+function armBtn(key, label, armedLabel, extraAttrs){
+  const armed = ui.confirm === key;
+  return `<button type="button" class="btn danger sm${armed ? ' armed' : ''}" data-act="confirm" data-key="${esc(key)}" ${extraAttrs || ''}>${esc(armed ? armedLabel : label)}</button>`;
+}
+function emptyState(){
+  if (canWrite) return `<div class="empty"><h3>還沒有任何設定</h3><p class="hint">先建立工作時段（預設 9:00–12:00、13:30–17:00，其中 13:30–14:00 算 0.5 小時），再到「設定」加入工讀生、到「班表」排班。</p><button class="btn primary" data-act="init">建立預設時段</button></div>`;
+  return `<div class="empty"><h3>還沒有任何資料</h3><p class="hint">管理者尚未建立班表。</p></div>`;
+}
+function ready(){ return Object.values(loaded).every(Boolean); }
+
+/* ---------- 分頁：時數總表 ---------- */
+function renderSummary(){
+  const ps = people(), r = currentRange(), c = compute(r.from, r.to);
+  const years = []; for (let y = +r.from.slice(0,4); y <= +r.to.slice(0,4); y++) if (!HOLIDAY_YEARS.includes(y)) years.push(y);
+  const ym = ui.range.ym, yy = +ym.slice(0,4), mm = +ym.slice(5,7);
+  const yearOpts = []; for (let y = Math.min(2025, yy); y <= Math.max(2028, yy); y++) yearOpts.push(y);
+  let h = `<div class="rangebar">
+    <div class="seg" role="group" aria-label="期間方式">
+      <button type="button" data-act="mode" data-v="month" aria-pressed="${ui.range.mode === 'month'}">按月份</button>
+      <button type="button" data-act="mode" data-v="custom" aria-pressed="${ui.range.mode === 'custom'}">自訂期間</button>
+    </div>`;
+  if (ui.range.mode === 'month') {
+    h += `<div class="monthnav">
+      <button type="button" class="icon-btn" data-act="mstep" data-v="-1" aria-label="上個月">‹</button>
+      <select id="ym-y" data-f="ym-y" aria-label="年">${yearOpts.map(y => `<option value="${y}"${y === yy ? ' selected' : ''}>${y} 年</option>`).join('')}</select>
+      <select id="ym-m" data-f="ym-m" aria-label="月">${Array.from({length:12}, (_,i) => `<option value="${i+1}"${i+1 === mm ? ' selected' : ''}>${i+1} 月</option>`).join('')}</select>
+      <button type="button" class="icon-btn" data-act="mstep" data-v="1" aria-label="下個月">›</button>
+      ${ym !== today.slice(0,7) ? '<button type="button" class="btn ghost sm" data-act="mtoday">回到本月</button>' : ''}
+    </div>`;
+  } else {
+    h += `<div class="customnav">
+      <label class="fld"><span>從</span><input type="date" id="r-from" data-f="r-from" value="${esc(r.from)}"></label>
+      <label class="fld"><span>到</span><input type="date" id="r-to" data-f="r-to" value="${esc(r.to)}"></label>
+    </div>`;
+  }
+  h += `</div>`;
+  h += `<h2 class="period">${esc(rangeTitle(r))}</h2>
+    <p class="meta">${shortDW(r.from)} 至 ${shortDW(r.to)}・共 <b>${c.workdays}</b> 個上班日${c.holidays.length ? `・扣除平日放假 <b>${c.holidays.length}</b> 天` : ''}</p>`;
+  if (c.holidays.length) h += `<div class="holchips">${c.holidays.map(x => `<span class="holchip">${esc(shortDW(x.ds))} ${esc(x.name)}</span>`).join('')}</div>`;
+  if (years.length) h += `<div class="notice">${years.join('、')} 年的國定假日還沒有內建，這段期間的放假日請到「假日」分頁手動加入。</div>`;
+  if (c.uncovered.length && ps.length) {
+    const ex = c.uncovered.slice(0,4).map(shortD).join('、') + (c.uncovered.length > 4 ? ' 等' : '');
+    h += `<div class="notice">有 ${c.uncovered.length} 個上班日沒有對應的班表（${esc(ex)}），這幾天不會計入時數。請到「班表」調整班表的起訖日。</div>`;
+  }
+  if (!ps.length) return h + `<div class="notice info">還沒有工讀生名單，請先到「設定」新增。</div>`;
+
+  h += `<div class="tiles">${ps.map(p => {
+    const t = c.tot[p.id], total = t.sched + t.adj;
+    return `<div class="tile" style="${pc(p)}"><div class="who"><span class="sw"></span>${esc(p.name)}</div>
+      <div class="big">${fmt(total)}<small>小時</small></div>
+      <div class="split">排班 ${fmt(t.sched)} 小時${t.adj ? `・調整 <span class="adjv">${fmtSigned(t.adj)}</span>` : ''}</div>${Object.entries(t.st).map(([w,v]) => `<div class="st">其中 ${fmt(v)} 小時由${esc(w)}上班</div>`).join('')}</div>`;
+  }).join('')}</div>`;
+  {
+    const nk = noteKey(r), saved = S.notes[nk], auto = autoNoteText(c), custom = !!(saved && typeof saved.text === 'string');
+    const text = custom ? saved.text : auto;
+    h += `<div class="notes"><div class="notes-head"><h4>備註</h4>${canWrite && custom && auto ? '<button type="button" class="btn ghost sm" data-act="note-reset">改回自動產生的內容</button>' : ''}</div>`;
+    if (canWrite) h += `<textarea class="notes-ta" id="sum-note" data-f="sum-note" data-key="${esc(nk)}" rows="3" placeholder="在這裡輸入${esc(rangeTitle(r))}的備註，例如請假、代班或其他說明" aria-label="備註">${esc(text)}</textarea><p class="hint">可以自由修改，打完點旁邊空白處就會儲存。${!custom && auto ? '目前是自動產生的內容。' : ''}</p>`;
+    else h += text ? `<div class="notes-text">${esc(text)}</div>` : `<p class="hint">這個月沒有備註。</p>`;
+    h += `</div>`;
+  }
+
+  h += `<section class="sec"><div class="sec-head"><h3>每週時數</h3><button type="button" class="btn sm" data-act="copy">複製表格（可貼到 Excel）</button></div>`;
+  if (ui.copyText !== null) h += `<textarea class="copybox" id="copybox" readonly aria-label="表格內容">${esc(ui.copyText)}</textarea><p class="hint">瀏覽器不允許自動複製，請全選上方文字後手動複製。</p>`;
+  h += `<div class="scroll"><table class="tbl"><thead><tr><th>週次</th><th class="n">上班日</th>${ps.map(p => `<th class="n">${esc(p.name)}</th>`).join('')}<th>備註</th></tr></thead><tbody>`;
+  c.weeks.forEach((w,i) => {
+    const lab = w.first ? (w.first === w.last ? shortD(w.first) : shortD(w.first)+'–'+shortD(w.last)) : shortD(w.from)+'–'+shortD(w.to);
+    h += `<tr><td class="wk">第 ${i+1} 週<span class="mono">${esc(lab)}</span></td><td class="n">${w.workdays}</td>`;
+    ps.forEach(p => {
+      const s = w.sched[p.id] || 0, a = w.adj[p.id] || 0;
+      const stw = w.st[p.id] || {};
+      h += `<td class="n${s + a === 0 ? ' zero' : ''}">${fmt(s + a)}${a ? `<span class="sub-adj">含調整 ${fmtSigned(a)}</span>` : ''}${Object.entries(stw).map(([wn,v]) => `<span class="sub-st">含${esc(wn)}上班 ${fmt(v)}</span>`).join('')}</td>`;
+    });
+    h += `<td class="note">${w.notes.map(n => `<span class="${n.k}">${esc(n.t)}</span>`).join('、')}</td></tr>`;
+  });
+  h += `</tbody><tfoot><tr><td>合計</td><td class="n">${c.workdays}</td>${ps.map(p => `<td class="n">${fmt(c.tot[p.id].sched + c.tot[p.id].adj)}</td>`).join('')}<td></td></tr></tfoot></table></div></section>`;
+
+  h += `<section class="sec"><div class="sec-head"><h3>月曆</h3><span class="hint">紅字為放假日；虛線框表示當天有請假、加班或代班</span></div>`;
+  if (c.days.length > 93) h += `<p class="hint">期間超過三個月，月曆不顯示。</p>`;
+  else h += calendarHTML(c, ps);
+  h += `</section>`;
+  return h;
+}
+function calendarHTML(c, ps){
+  const start = mondayOf(c.from), w = wday(c.to), end = addDays(c.to, w === 0 ? 0 : 7 - w);
+  const map = {}; c.days.forEach(d => map[d.ds] = d);
+  let h = `<div class="scroll"><div class="cal">${['一','二','三','四','五','六','日'].map((x,i) => `<div class="cal-h${i >= 5 ? ' we' : ''}">${x}</div>`).join('')}`;
+  for (let ds = start; ds <= end; ds = addDays(ds,1)) {
+    const d = map[ds], info = d ? d.info : dayInfo(ds);
+    const cls = ['cd'];
+    if (!d) cls.push('out');
+    if (info.kind === 'weekend' || info.kind === 'weekend-holiday') cls.push('we');
+    if (info.kind === 'holiday' || info.kind === 'custom-off') cls.push('hol');
+    if (info.kind === 'custom-work') cls.push('cwork');
+    const num = (ds.slice(8) === '01' || ds === start) ? shortD(ds) : String(+ds.slice(8));
+    h += `<div class="${cls.join(' ')}"><div class="cd-head"><span class="cd-num">${num}</span>${ds === today ? '<span class="today">今天</span>' : ''}</div>`;
+    if (info.name) h += `<div class="cd-name">${esc(info.name)}</div>`;
+    if (d) {
+      const chips = ps.filter(p => d.out[p.id] || d.adj[p.id]).map(p => {
+        const v = (d.out[p.id] || 0) + (d.adj[p.id] || 0);
+        return `<span class="mini${d.adj[p.id] ? ' adj' : ''}" style="${pc(p)}">${esc(p.name)} <b>${fmt(v)}</b></span>`;
+      }).join('');
+      if (chips) h += `<div class="minis">${chips}</div>`;
+      if (info.work && !d.period) h += `<span class="nosched">無班表</span>`;
+      d.st.forEach(x => { const p = personById(x.pid); h += `<div class="cd-note">${esc(x.worker)}上班 ${fmt(x.hours)}h・計入${esc(p ? p.name : '')}</div>`; });
+      d.swaps.forEach(t => { h += `<div class="cd-note">${esc(t)}</div>`; });
+    }
+    h += `</div>`;
+  }
+  return h + `</div></div>`;
+}
+function tableText(){
+  const ps = people(), r = currentRange(), c = compute(r.from, r.to);
+  const rows = [['週次','期間','上班日', ...ps.map(p => p.name), '備註']];
+  c.weeks.forEach((w,i) => {
+    const lab = w.first ? (w.first === w.last ? shortD(w.first) : shortD(w.first)+'-'+shortD(w.last)) : shortD(w.from)+'-'+shortD(w.to);
+    rows.push([`第${i+1}週`, lab, w.workdays, ...ps.map(p => fmt((w.sched[p.id] || 0) + (w.adj[p.id] || 0))), w.notes.map(n => n.t).join('、')]);
+  });
+  rows.push(['合計', `${shortD(r.from)}-${shortD(r.to)}`, c.workdays, ...ps.map(p => fmt(c.tot[p.id].sched + c.tot[p.id].adj)), '']);
+  noteTextFor(r, c).split('\n').map(t => t.trim()).filter(Boolean).forEach(t => rows.push(['備註', t]));
+  return rows.map(r => r.join('\t')).join('\n');
+}
+
+/* ---------- 分頁：班表 ---------- */
+function renderSchedules(){
+  const list = Object.entries(S.schedules).filter(([,p]) => p).sort((a,b) => (b[1].start || '').localeCompare(a[1].start || '') || b[0].localeCompare(a[0]));
+  const active = periodFor(today);
+  if (!ui.sel || !S.schedules[ui.sel]) ui.sel = (active && active.id) || (list[0] && list[0][0]) || null;
+  const ps = people();
+  if (ui.paint === undefined || (ui.paint && !personById(ui.paint))) ui.paint = ps[0] ? ps[0].id : '';
+  let h = `<div class="sched-layout"><aside class="plist"><div class="plist-head"><h3>班表期間</h3>${canWrite ? '<button type="button" class="btn sm" data-act="sched-new">＋ 新增</button>' : ''}</div>`;
+  if (!list.length) h += `<p class="hint">還沒有班表。${canWrite ? '按「新增」建立第一個。' : ''}</p>`;
+  else h += `<ul>${list.map(([id,p]) => `<li><button type="button" class="pitem" data-act="sched-sel" data-id="${esc(id)}" aria-current="${id === ui.sel}">
+      <span class="pname">${esc(p.name || '未命名班表')}${active && active.id === id ? '<span class="badge">今天使用中</span>' : ''}</span>
+      <span class="pdate">${esc(periodLabel(p))}</span></button></li>`).join('')}</ul>`;
+  h += `<p class="hint">同一天若被好幾個班表涵蓋，會採用開始日最晚的那一個。結束日空白表示一直沿用。</p></aside>`;
+  const sc = ui.sel && S.schedules[ui.sel];
+  if (!sc) return h + `<div class="editor"><p class="hint">選擇或新增一個班表。</p></div></div>`;
+  const dis = canWrite ? '' : ' disabled';
+  h += `<div class="editor">
+    <div class="ed-fields">
+      <label class="fld"><span>班表名稱</span><input type="text" id="sc-name" data-f="sc-name" value="${esc(sc.name || '')}"${dis}></label>
+      <label class="fld"><span>開始日</span><input type="date" id="sc-start" data-f="sc-start" value="${esc(sc.start || '')}"${dis}></label>
+      <label class="fld"><span>結束日（可空白）</span><input type="date" id="sc-end" data-f="sc-end" value="${esc(sc.end || '')}"${dis}></label>
+    </div>`;
+  if (!ps.length) h += `<div class="notice info">還沒有工讀生名單，請先到「設定」新增，才能排班。</div>`;
+  if (canWrite && ps.length) {
+    h += `<div class="palette" role="group" aria-label="選擇要排的人"><span class="pal-label">先選人，再點或拖曳格子：</span>
+      ${ps.map(p => `<button type="button" class="pal" data-act="paint" data-id="${esc(p.id)}" aria-pressed="${ui.paint === p.id}" style="${pc(p)}"><span class="sw"></span>${esc(p.name)}</button>`).join('')}
+      <button type="button" class="pal erase" data-act="paint" data-id="" aria-pressed="${ui.paint === ''}">清除格子</button></div>`;
+  }
+  const sl = slots();
+  const stMap = {}; (Array.isArray(sc.standins) ? sc.standins : []).forEach(st => (st.slots || []).forEach(id => { (stMap[st.wd] = stMap[st.wd] || {})[id] = st.worker || ''; }));
+  h += `<div class="scroll"><table class="sgrid"><thead><tr><th>時段</th>${[1,2,3,4,5].map(d => `<th>星期${WD[d]}</th>`).join('')}</tr></thead><tbody>`;
+  sl.forEach((s,i) => {
+    if (i > 0 && toMin(s.start) > toMin(sl[i-1].end)) h += `<tr class="brk"><th>休息</th><td colspan="5" class="mono">${esc(sl[i-1].end)}–${esc(s.start)}</td></tr>`;
+    h += `<tr><th scope="row"><span class="t">${esc(s.start)}–${esc(s.end)}</span><span class="hrs">${fmt(slotHours(s))} 小時</span></th>`;
+    for (let d = 1; d <= 5; d++) {
+      const pid = sc.grid && sc.grid[d] && sc.grid[d][s.id], p = personById(pid);
+      const stw = (stMap[d] && stMap[d][s.id]) || '';
+      h += `<td><button type="button" class="cell${p ? ' on' : ''}" data-wd="${d}" data-slot="${esc(s.id)}" data-st="${esc(stw)}" style="${p ? pc(p) : ''}" aria-label="星期${WD[d]} ${esc(s.start)}–${esc(s.end)}：${p ? esc(p.name) : '空'}"${dis}>${cellInner(p, stw)}</button></td>`;
+    }
+    h += `</tr>`;
+  });
+  h += `</tbody></table></div>`;
+  if (!sl.length) h += `<p class="hint">還沒有時段，請到「設定」新增。</p>`;
+  h += `<div class="weekly" id="weekly">${weeklyHTML(sc)}</div>`;
+  h += standinHTML(sc);
+  if (canWrite) h += `<div class="ed-actions"><button type="button" class="btn" data-act="sched-dup">複製成新班表</button>${armBtn('sched-del:'+ui.sel, '刪除這個班表', '再按一次確認刪除')}</div>`;
+  return h + `</div></div>`;
+}
+function cellInner(p, w){ return p ? esc(p.name) + (w ? `<small>${esc(w)}上班</small>` : '') : ''; }
+function standinHTML(sc){
+  const list = Array.isArray(sc.standins) ? sc.standins : [], sl = slots(), f = ui.st;
+  if (sl.length && !sl.some(s => s.id === f.from)) f.from = sl[0].id;
+  if (sl.length && !sl.some(s => s.id === f.to)) f.to = sl[Math.min(2, sl.length - 1)].id;
+  let h = `<div class="stbox"><h4 class="sth">由別人代為上班的時段</h4><p class="hint">例如另外找非所辦工讀生來上某個時段，但時數仍算在格子裡的人。設定後會顯示在時數總表的備註。</p>`;
+  if (list.length) h += `<div class="stlist">${list.map(st => `<div class="strow"><span>星期${WD[+st.wd] || ''} <span class="mono">${esc(stLabel(st))}</span> 由 <b>${esc(st.worker)}</b> 上班${st.note ? '・' + esc(st.note) : ''}</span>${canWrite ? armBtn('st-del:' + st.id, '刪除', '確認刪除') : ''}</div>`).join('')}</div>`;
+  else h += `<p class="hint">目前沒有。</p>`;
+  if (canWrite && sl.length) {
+    h += `<form class="stform" id="st-form" novalidate>
+      <label class="fld"><span>星期</span><select id="st-wd" data-f="st-wd">${[1,2,3,4,5].map(d => `<option value="${d}"${String(d) === String(f.wd) ? ' selected' : ''}>星期${WD[d]}</option>`).join('')}</select></label>
+      <label class="fld"><span>從</span><select id="st-from" data-f="st-from">${sl.map(s => `<option value="${esc(s.id)}"${s.id === f.from ? ' selected' : ''}>${esc(s.start)}</option>`).join('')}</select></label>
+      <label class="fld"><span>到</span><select id="st-to" data-f="st-to">${sl.map(s => `<option value="${esc(s.id)}"${s.id === f.to ? ' selected' : ''}>${esc(s.end)}</option>`).join('')}</select></label>
+      <label class="fld"><span>實際上班者</span><input type="text" id="st-worker" data-f="st-worker" value="${esc(f.worker)}" placeholder="例如 郭"></label>
+      <label class="fld"><span>說明（可空白）</span><input type="text" id="st-note" data-f="st-note" value="${esc(f.note)}" placeholder="例如 非所辦工讀生"></label>
+      <div><button type="submit" class="btn">加入</button></div>
+    </form>${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}`;
+  }
+  return h + `</div>`;
+}
+function weeklyHTML(sc){
+  const wh = weeklyHours(sc), ps = people();
+  const tot = Object.values(wh).reduce((a,b) => a+b, 0);
+  return `<span class="lbl">完整一週時數（不含假日）</span>${ps.map(p => `<span class="w" style="${pc(p)}"><span class="sw"></span>${esc(p.name)} <b>${fmt(wh[p.id] || 0)}</b></span>`).join('')}<span class="w lbl">合計 <b>${fmt(tot)}</b></span>`;
+}
+
+/* ---------- 分頁：請假與調整 ---------- */
+function autoHours(){
+  const f = ui.adj;
+  if (f.touched || f.type === 'extra' || !isDate(f.date) || !f.person) return;
+  const {out} = scheduledFor(f.date);
+  f.hours = out[f.person] ? fmt(out[f.person]) : '';
+}
+function effHTML(a){
+  if (a.type === 'swap' && a.keep) { const p = personById(a.person), q = personById(a.sub); return `<span class="info">${esc(q ? q.name : '')} 代 ${esc(p ? p.name : '')} 上班 ${fmt(Math.abs(+a.hours) || 0)} 小時，時數仍算${esc(p ? p.name : '')}</span>`; }
+  return adjEffects(a).map(([pid,v]) => { const p = personById(pid); return `<span class="${v < 0 ? 'minus' : 'plus'}">${esc(p ? p.name : '（已刪除）')} ${fmtSigned(v)}</span>`; }).join(' → ');
+}
+function renderAdjust(){
+  const ps = people(), f = ui.adj;
+  if (!f.person && ps[0]) { f.person = ps[0].id; autoHours(); }
+  let h = `<div class="two">`;
+  if (canWrite) {
+    let hint = '';
+    if (isDate(f.date) && f.person) {
+      const {info, out} = scheduledFor(f.date), p = personById(f.person);
+      if (!info.work) hint = `${shortDW(f.date)} 是放假日${info.name ? '（'+info.name+'）' : ''}。`;
+      else hint = out[f.person] ? `${p ? p.name : ''} 在 ${shortDW(f.date)} 依班表排 ${fmt(out[f.person])} 小時。` : `${p ? p.name : ''} 在 ${shortDW(f.date)} 沒有排班。`;
+    }
+    const opts = sel => ps.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+    h += `<form class="card" id="adj-form" novalidate>
+      <h3>新增紀錄</h3>
+      <div class="seg" role="group" aria-label="類型">${Object.entries(ADJ_TYPES).map(([k,v]) => `<button type="button" data-act="adj-type" data-v="${k}" aria-pressed="${f.type === k}">${v}</button>`).join('')}</div>
+      <p class="hint">${f.type === 'leave' ? '請假：從當天時數扣除。' : f.type === 'extra' ? '加班：在當天額外加上時數（例如臨時幫忙、週末活動）。' : (f.keep ? '代班（時數不變）：由代班者來上班，但時數仍算在原排班者身上，只留下紀錄。' : '代班：原排班的人扣時數，代班的人加上同樣時數。')}</p>
+      <div class="row2">
+        <label class="fld"><span>日期</span><input type="date" id="adj-date" data-f="adj-date" value="${esc(f.date)}"></label>
+        <label class="fld"><span>時數</span><input type="number" id="adj-hours" data-f="adj-hours" min="0" step="any" inputmode="decimal" value="${esc(f.hours)}" placeholder="例如 3"></label>
+      </div>
+      <div class="row2">
+        <label class="fld"><span>${f.type === 'swap' ? '原排班' : '人員'}</span><select id="adj-person" data-f="adj-person">${opts(f.person)}</select></label>
+        ${f.type === 'swap' ? `<label class="fld"><span>代班者</span><select id="adj-sub" data-f="adj-sub"><option value="">請選擇</option>${opts(f.sub)}</select></label>` : '<span></span>'}
+      </div>
+      ${f.type === 'swap' ? `<div class="fld"><span>時數算給</span><div class="seg" role="group" aria-label="時數算給"><button type="button" data-act="adj-keep" data-v="0" aria-pressed="${!f.keep}">代班者</button><button type="button" data-act="adj-keep" data-v="1" aria-pressed="${!!f.keep}">原排班者（只互換上班時間）</button></div></div>` : ''}
+      ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}
+      <label class="fld"><span>備註（可空白）</span><input type="text" id="adj-note" data-f="adj-note" value="${esc(f.note)}" placeholder="例如 期中考請假"></label>
+      ${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}
+      <div><button type="submit" class="btn primary">新增${ADJ_TYPES[f.type]}紀錄</button></div>
+    </form>`;
+  } else h += `<div class="card"><h3>請假與調整</h3><p class="hint">你目前是檢視模式，無法新增紀錄。</p></div>`;
+
+  const r = currentRange();
+  const all = Object.entries(S.adjustments).filter(([,a]) => a && isDate(a.date)).sort((a,b) => b[1].date.localeCompare(a[1].date) || (b[1].createdAt || 0) - (a[1].createdAt || 0));
+  const shown = ui.adjAll ? all : all.filter(([,a]) => a.date >= r.from && a.date <= r.to);
+  h += `<section style="display:flex;flex-direction:column;gap:12px;min-width:0"><div class="sec-head"><h3>${ui.adjAll ? '全部紀錄' : esc(rangeTitle(r)) + ' 的紀錄'}</h3>
+    <button type="button" class="btn ghost sm" data-act="adj-all">${ui.adjAll ? '只看目前期間' : `顯示全部（${all.length}）`}</button></div>`;
+  if (!shown.length) h += `<p class="hint">${ui.adjAll ? '還沒有任何紀錄。' : '這段期間沒有請假、加班或代班紀錄。期間可在「時數總表」切換。'}</p>`;
+  else {
+    h += `<div class="scroll"><table class="tbl"><thead><tr><th>日期</th><th>類型</th><th>時數變動</th><th>備註</th>${canWrite ? '<th></th>' : ''}</tr></thead><tbody>`;
+    shown.forEach(([id,a]) => {
+      const eff = effHTML(a);
+      h += `<tr><td class="mono" style="white-space:nowrap">${esc(shortDW(a.date))}</td><td><span class="tag ${a.type === 'leave' ? 'hol' : 'work'}">${esc(a.type === 'swap' && a.keep ? '代班・時數不變' : (ADJ_TYPES[a.type] || a.type))}</span></td><td class="eff">${eff}</td><td>${esc(a.note || '')}</td>${canWrite ? `<td>${armBtn('adj-del:'+id, '刪除', '確認刪除')}</td>` : ''}</tr>`;
+    });
+    h += `</tbody></table></div>`;
+  }
+  return h + `</section></div>`;
+}
+
+/* ---------- 分頁：假日 ---------- */
+function renderHolidays(){
+  const yrs = new Set([...HOLIDAY_YEARS, +today.slice(0,4)]);
+  Object.keys(S.customDays).forEach(d => yrs.add(+d.slice(0,4)));
+  const yrList = [...yrs].sort();
+  const y = ui.holYear;
+  const nat = Object.entries(HOLIDAYS).filter(([d]) => +d.slice(0,4) === y);
+  let h = `<div class="two"><section style="display:flex;flex-direction:column;gap:12px;min-width:0">
+    <div class="sec-head"><h3>其他停班或補班日</h3></div>`;
+  if (canWrite) {
+    const f = ui.day;
+    h += `<form class="card" id="day-form" novalidate>
+      <div class="seg" role="group" aria-label="類型">
+        <button type="button" data-act="day-type" data-v="off" aria-pressed="${f.type === 'off'}">停班（不上班）</button>
+        <button type="button" data-act="day-type" data-v="work" aria-pressed="${f.type === 'work'}">補班（要上班）</button>
+      </div>
+      <p class="hint">${f.type === 'off' ? '颱風假、校內停班、所辦公休等。這天不計任何排班時數。' : '原本放假但要上班的日子，例如週六補班。這天會照指定星期的班表計算。'}</p>
+      <div class="row2">
+        <label class="fld"><span>日期</span><input type="date" id="day-date" data-f="day-date" value="${esc(f.date)}"></label>
+        ${f.type === 'work' ? `<label class="fld"><span>照哪天的班表</span><select id="day-as" data-f="day-as">${[1,2,3,4,5].map(d => `<option value="${d}"${String(d) === String(f.as) ? ' selected' : ''}>星期${WD[d]}</option>`).join('')}</select></label>` : '<span></span>'}
+      </div>
+      <label class="fld"><span>名稱</span><input type="text" id="day-name" data-f="day-name" value="${esc(f.name)}" placeholder="${f.type === 'off' ? '例如 颱風停班' : '例如 校慶補班'}"></label>
+      ${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}
+      <div><button type="submit" class="btn primary">加入</button></div>
+    </form>`;
+  }
+  const custom = Object.entries(S.customDays).filter(([,c]) => c).sort((a,b) => b[0].localeCompare(a[0]));
+  if (!custom.length) h += `<p class="hint">目前沒有自訂的停班或補班日。</p>`;
+  else {
+    h += `<div class="scroll"><table class="tbl"><thead><tr><th>日期</th><th>類型</th><th>名稱</th>${canWrite ? '<th></th>' : ''}</tr></thead><tbody>`;
+    custom.forEach(([d,c]) => {
+      h += `<tr><td class="mono" style="white-space:nowrap">${esc(fullD(d))}（${WD[wday(d)]}）</td><td>${c.type === 'work' ? `<span class="tag work">補班・照星期${WD[+c.asWeekday] || '一'}</span>` : '<span class="tag hol">停班</span>'}</td><td>${esc(c.name || '')}</td>${canWrite ? `<td>${armBtn('day-del:'+d, '刪除', '確認刪除')}</td>` : ''}</tr>`;
+    });
+    h += `</tbody></table></div>`;
+  }
+  h += `</section><section style="display:flex;flex-direction:column;gap:12px;min-width:0">
+    <div class="sec-head"><h3>國定假日（內建）</h3>
+      <select id="hol-year" data-f="hol-year" aria-label="年份">${yrList.map(v => `<option value="${v}"${v === y ? ' selected' : ''}>${v} 年</option>`).join('')}</select></div>`;
+  if (!nat.length) h += `<div class="notice">${y} 年的國定假日還沒有內建。請在左邊用「停班」逐日加入，日期可參考人事行政總處公布的辦公日曆表。</div>`;
+  else {
+    h += `<div class="scroll"><table class="tbl"><thead><tr><th>日期</th><th>名稱</th><th>狀態</th></tr></thead><tbody>`;
+    nat.forEach(([d,name]) => {
+      const w = wday(d), we = w === 0 || w === 6;
+      h += `<tr><td class="mono" style="white-space:nowrap">${esc(fullD(d))}（${WD[w]}）</td><td>${esc(name)}</td><td>${we ? '<span class="tag mut">逢週末</span>' : '<span class="tag hol">平日放假</span>'}</td></tr>`;
+    });
+    h += `</tbody></table></div><p class="hint">逢週末的節日已由前後的「補假」平日放假，不另外扣除。</p>`;
+  }
+  return h + `</section></div>`;
+}
+
+/* ---------- 分頁：設定 ---------- */
+function renderSettings(){
+  const ps = people(), sl = slots();
+  const usage = {};
+  Object.values(S.schedules).forEach(sc => { const g = (sc && sc.grid) || {}; Object.values(g).forEach(col => Object.values(col || {}).forEach(pid => usage[pid] = (usage[pid] || 0) + 1)); });
+  const dis = canWrite ? '' : ' disabled';
+  let h = `<div class="settings-grid"><section class="card"><h3>工讀生</h3>`;
+  if (!ps.length) h += `<p class="hint">還沒有人。</p>`;
+  h += `<div class="plist-rows">${ps.map(p => `<div class="prow">
+      <button type="button" class="swbtn" data-act="p-color" data-id="${esc(p.id)}" style="${pc(p)}" aria-label="更換 ${esc(p.name)} 的顏色"${dis}></button>
+      <input type="text" data-f="p-name" data-id="${esc(p.id)}" id="pn-${esc(p.id)}" value="${esc(p.name)}" aria-label="姓名"${dis}>
+      ${canWrite ? armBtn('p-del:'+p.id, '刪除', usage[p.id] ? `確認刪除（班表有 ${usage[p.id]} 格）` : '確認刪除') : ''}
+    </div>`).join('')}</div>`;
+  if (canWrite) h += `<form class="prow" id="person-form" novalidate><input type="text" id="new-person" data-f="new-person" value="${esc(ui.newPerson)}" placeholder="姓名或簡稱，例如 蘇" aria-label="新增工讀生"><button type="submit" class="btn">新增</button></form><p class="hint">點色塊可以換顏色。名稱會顯示在班表格子裡，建議用一到兩個字。</p>`;
+  h += `</section><section class="card"><h3>工作時段</h3>`;
+  h += `<div class="plist-rows">${sl.map(s => `<div class="srow">
+      <input type="time" data-f="slot-start" data-id="${esc(s.id)}" id="ss-${esc(s.id)}" value="${esc(s.start)}" aria-label="開始"${dis}>
+      <span>–</span>
+      <input type="time" data-f="slot-end" data-id="${esc(s.id)}" id="se-${esc(s.id)}" value="${esc(s.end)}" aria-label="結束"${dis}>
+      <span class="hrs">${fmt(slotHours(s))} 小時</span>
+      ${canWrite ? armBtn('slot-del:'+s.id, '刪除', '確認刪除') : ''}
+    </div>`).join('')}</div>`;
+  if (canWrite) h += `<form class="srow" id="slot-form" novalidate>
+      <input type="time" id="new-slot-start" data-f="new-slot-start" value="${esc(ui.newSlot.start)}" aria-label="新時段開始">
+      <span>–</span>
+      <input type="time" id="new-slot-end" data-f="new-slot-end" value="${esc(ui.newSlot.end)}" aria-label="新時段結束">
+      <button type="submit" class="btn">新增時段</button></form>${ui.slotErr ? `<p class="err">${esc(ui.slotErr)}</p>` : ''}`;
+  h += `<p class="hint">每格時數 = 結束時間 − 開始時間，所以 13:30–14:00 會自動算 0.5 小時。</p></section></div>`;
+  h += `<section class="sec about"><h3>時數怎麼算</h3><ul>
+    <li>每一天先判斷是不是上班日：週一到週五，扣掉國定假日與補假，再扣掉「假日」分頁加入的停班日；補班日照指定星期的班表上班。</li>
+    <li>上班日套用涵蓋當天、且開始日最晚的班表，把這個人在當天被排到的每一格時數加起來。</li>
+    <li>請假、加班、代班紀錄會在當天加減時數。</li>
+    <li>時數總表按月份或自訂期間加總，跨月的週只算期間內的日子。</li></ul></section>`;
+  return h;
+}
+
+/* ---------- 繪製 ---------- */
+const main = document.getElementById('main');
+let pendingRender = false;
+function isEditing(){ const a = document.activeElement; return !!(a && main.contains(a) && a.matches('input[type=text],input[type=number],input[type=date],input[type=time],textarea')); }
+// 用鍵盤輸入日期／時間時，打字途中先不重畫畫面，離開欄位後再更新（避免打到一半被打斷）
+let lastKey = 0;
+main.addEventListener('keydown', () => { lastKey = Date.now(); });
+function soon(){ if (Date.now() - lastKey < 1500) requestRender(); else render(); }
+function requestRender(){ if (isEditing()) { pendingRender = true; return; } render(); }
+main.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !isEditing()) { pendingRender = false; render(); } }, 0));
+function render(){
+  document.querySelectorAll('nav.tabs button').forEach(b => { const on = b.dataset.tab === ui.tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  if (mode === 'loading' || !ready()) { main.innerHTML = `<p class="loading">正在讀取班表資料…</p>`; return; }
+  if (loadErr) { main.innerHTML = `<div class="notice">讀取 Google 試算表失敗，請重新整理頁面。</div>`; return; }
+  let h;
+  if (!S.settings) h = emptyState();
+  else if (ui.tab === 'summary') h = renderSummary();
+  else if (ui.tab === 'schedules') h = renderSchedules();
+  else if (ui.tab === 'adjust') h = renderAdjust();
+  else if (ui.tab === 'holidays') h = renderHolidays();
+  else h = renderSettings();
+  if (!S.settings && ui.tab === 'holidays') h = renderHolidays();
+  main.innerHTML = h;
+  const cb = document.getElementById('copybox'); if (cb) { cb.focus(); cb.select(); }
+}
+
+/* ---------- 事件 ---------- */
+document.querySelector('nav.tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]'); if (!b) return;
+  ui.tab = b.dataset.tab; ui.confirm = null; ui.copyText = null; saveUI();
+  try { history.replaceState(null, '', '#' + ui.tab); } catch (err) {}
+  render();
+});
+document.querySelector('nav.tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const i = TABS.indexOf(ui.tab) + (e.key === 'ArrowRight' ? 1 : -1);
+  ui.tab = TABS[(i + TABS.length) % TABS.length]; saveUI(); render();
+  document.querySelector(`nav.tabs button[data-tab="${ui.tab}"]`).focus();
+});
+
+let confirmTimer = null;
+function arm(key){ ui.confirm = key; clearTimeout(confirmTimer); confirmTimer = setTimeout(() => { if (ui.confirm === key) { ui.confirm = null; render(); } }, 4000); render(); }
+
+function editSettings(fn){ const s = clone(S.settings) || {people:[], slots:[]}; s.people = s.people || []; s.slots = s.slots || []; fn(s); return write('settings', 'main', s).then(() => {}, () => {}); }
+
+main.addEventListener('click', e => {
+  const cell = e.target.closest('.cell');
+  if (cell) {
+    if (canWrite && !cell.disabled && (e.detail === 0 || lastPointer !== 'mouse')) { applyPaint(cell, strokeFor(cell)); flushPaint(); }
+    return;
+  }
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const act = t.dataset.act, v = t.dataset.v, id = t.dataset.id;
+  switch (act) {
+    case 'init':
+      editSettings(s => { s.slots = clone(DEFAULT_SLOTS); }); ui.tab = 'settings'; saveUI(); render(); break;
+    case 'mode':
+      if (v === 'custom' && ui.range.mode === 'month') { const r = monthRange(ui.range.ym); ui.range.from = r.from; ui.range.to = r.to; }
+      ui.range.mode = v; ui.copyText = null; render(); break;
+    case 'mstep': { let [y,m] = ui.range.ym.split('-').map(Number); m += +v; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } ui.range.ym = `${y}-${pad(m)}`; ui.copyText = null; render(); break; }
+    case 'mtoday': ui.range.ym = today.slice(0,7); ui.copyText = null; render(); break;
+    case 'copy': {
+      const txt = tableText();
+      const ok = () => { ui.copyText = null; toast('已複製，可以直接貼到 Excel'); render(); };
+      const fail = () => { ui.copyText = txt; render(); };
+      try { navigator.clipboard.writeText(txt).then(ok, fail); } catch (err) { fail(); }
+      break;
+    }
+    case 'sched-sel': ui.sel = id; ui.confirm = null; render(); break;
+    case 'sched-new': case 'sched-dup': {
+      const src = act === 'sched-dup' && ui.sel ? S.schedules[ui.sel] : null;
+      const nid = rid();
+      const start = src && isDate(src.end) ? addDays(src.end, 1) : today;
+      const data = {name: src ? (src.name || '班表') + '（複本）' : '新班表', start, end:'', grid: src ? clone(src.grid || {}) : {}, standins: src ? clone(src.standins || []) : [], createdAt: Date.now()};
+      ui.sel = nid; write('schedules', nid, data).catch(() => {}); render();
+      toast(src ? '已複製，請修改名稱與起訖日' : '已新增班表，請設定起訖日並排班');
+      break;
+    }
+    case 'paint': ui.paint = id; render(); break;
+    case 'adj-type': ui.adj.type = v; ui.adj.err = ''; if (v === 'extra' && !ui.adj.touched) ui.adj.hours = ''; autoHours(); render(); break;
+    case 'adj-all': ui.adjAll = !ui.adjAll; render(); break;
+    case 'adj-keep': ui.adj.keep = v === '1'; render(); break;
+    case 'note-reset': { const r = currentRange(); write('notes', noteKey(r), null).catch(() => {}); toast('已改回自動產生的備註'); render(); break; }
+    case 'day-type': ui.day.type = v; ui.day.err = ''; render(); break;
+    case 'p-color': editSettings(s => { const p = s.people.find(x => x.id === id); if (p) p.color = (ci(p.color) + 1) % 8; }); render(); break;
+    case 'confirm': {
+      const key = t.dataset.key;
+      if (ui.confirm !== key) { arm(key); break; }
+      ui.confirm = null;
+      const [kind, kid] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+      if (kind === 'sched-del') { clearTimeout(timers[kid]); delete dirty[kid]; write('schedules', kid, null).catch(() => {}); ui.sel = null; toast('已刪除班表'); }
+      else if (kind === 'adj-del') { write('adjustments', kid, null).catch(() => {}); toast('已刪除紀錄'); }
+      else if (kind === 'day-del') { write('customDays', kid, null).catch(() => {}); toast('已刪除'); }
+      else if (kind === 'p-del') { editSettings(s => { s.people = s.people.filter(p => p.id !== kid); }); if (ui.paint === kid) ui.paint = undefined; toast('已刪除'); }
+      else if (kind === 'st-del') { editSched(s => { s.standins = (Array.isArray(s.standins) ? s.standins : []).filter(x => x.id !== kid); }); toast('已刪除'); }
+      else if (kind === 'slot-del') { editSettings(s => { s.slots = s.slots.filter(x => x.id !== kid); }); toast('已刪除時段'); }
+      render(); break;
+    }
+  }
+});
+
+main.addEventListener('input', e => {
+  const el = e.target, f = el.dataset.f; if (!f) return;
+  if (f === 'adj-note') ui.adj.note = el.value;
+  else if (f === 'adj-hours') { ui.adj.hours = el.value; ui.adj.touched = true; }
+  else if (f === 'day-name') ui.day.name = el.value;
+  else if (f === 'new-person') ui.newPerson = el.value;
+  else if (f === 'new-slot-start') ui.newSlot.start = el.value;
+  else if (f === 'new-slot-end') ui.newSlot.end = el.value;
+  else if (f === 'st-worker') ui.st.worker = el.value;
+  else if (f === 'st-note') ui.st.note = el.value;
+});
+
+main.addEventListener('change', e => {
+  const el = e.target, f = el.dataset.f; if (!f) return;
+  const v = el.value, id = el.dataset.id;
+  switch (f) {
+    case 'ym-y': ui.range.ym = `${v}-${ui.range.ym.slice(5)}`; ui.copyText = null; render(); break;
+    case 'ym-m': ui.range.ym = `${ui.range.ym.slice(0,4)}-${pad(+v)}`; ui.copyText = null; render(); break;
+    case 'r-from': if (isDate(v)) ui.range.from = v; ui.copyText = null; soon(); break;
+    case 'r-to': if (isDate(v)) ui.range.to = v; ui.copyText = null; soon(); break;
+    case 'sc-name': editSched(s => { s.name = v.trim() || '未命名班表'; }); render(); break;
+    case 'sc-start':
+      if (!isDate(v)) { toast('開始日不能空白'); soon(); break; }
+      editSched(s => { s.start = v; if (isDate(s.end) && s.end < v) s.end = v; }, 800); soon(); break;
+    case 'sc-end':
+      editSched(s => { s.end = isDate(v) ? (v < s.start ? s.start : v) : ''; }, 800); soon(); break;
+    case 'adj-date': ui.adj.date = v; ui.adj.err = ''; autoHours(); soon(); break;
+    case 'adj-person': ui.adj.person = v; ui.adj.err = ''; autoHours(); render(); break;
+    case 'adj-sub': ui.adj.sub = v; ui.adj.err = ''; render(); break;
+    case 'day-date': ui.day.date = v; ui.day.err = '';
+      if (isDate(v) && ui.day.type === 'work') { const w = wday(v); if (w >= 1 && w <= 5) ui.day.as = String(w); }
+      soon(); break;
+    case 'day-as': ui.day.as = v; break;
+    case 'st-wd': ui.st.wd = v; break;
+    case 'st-from': ui.st.from = v; break;
+    case 'st-to': ui.st.to = v; break;
+    case 'hol-year': ui.holYear = +v; render(); break;
+    case 'sum-note': { const k = el.dataset.key; if (!k) break; write('notes', k, {text: v.replace(/\s+$/, ''), updatedAt: Date.now()}).catch(() => {}); toast('備註已儲存'); requestRender(); break; }
+    case 'p-name': { const name = v.trim(); if (!name) { toast('姓名不能空白'); render(); break; } editSettings(s => { const p = s.people.find(x => x.id === id); if (p) p.name = name; }); break; }
+    case 'slot-start': case 'slot-end': {
+      const cur = slots().find(s => s.id === id); if (!cur) break;
+      const start = f === 'slot-start' ? v : cur.start, end = f === 'slot-end' ? v : cur.end;
+      if (!(toMin(end) > toMin(start))) { if (Date.now() - lastKey >= 1500) toast('結束時間要晚於開始時間'); soon(); break; }
+      editSettings(s => { const x = s.slots.find(y => y.id === id); if (x) { x.start = start; x.end = end; } }); soon(); break;
+    }
+  }
+});
+
+main.addEventListener('submit', e => {
+  e.preventDefault();
+  const form = e.target;
+  if (form.id === 'adj-form') {
+    const f = ui.adj, hrs = parseFloat(f.hours);
+    f.err = '';
+    if (!isDate(f.date)) f.err = '請選擇日期。';
+    else if (!personById(f.person)) f.err = '請選擇人員。';
+    else if (f.type === 'swap' && !personById(f.sub)) f.err = '請選擇代班者。';
+    else if (f.type === 'swap' && f.sub === f.person) f.err = '代班者不能和原排班是同一個人。';
+    else if (!(hrs > 0) || hrs > 24) f.err = '時數要大於 0（最多 24）。';
+    if (f.err) { render(); return; }
+    const data = {date:f.date, type:f.type, person:f.person, sub:f.type === 'swap' ? f.sub : '', keep:f.type === 'swap' && !!f.keep, hours:Math.round(hrs*100)/100, note:f.note.trim(), createdAt:Date.now()};
+    write('adjustments', rid(), data).catch(() => {});
+    toast(`已新增${ADJ_TYPES[f.type]}紀錄`);
+    ui.adj = {type:f.type, date:f.date, person:f.person, sub:'', hours:'', note:'', touched:false, keep:!!f.keep, err:''};
+    if (ui.range.mode === 'month' && f.date.slice(0,7) !== ui.range.ym && !ui.adjAll) ui.range.ym = f.date.slice(0,7);
+    autoHours(); render();
+  } else if (form.id === 'day-form') {
+    const f = ui.day;
+    f.err = '';
+    if (!isDate(f.date)) { f.err = '請選擇日期。'; render(); return; }
+    const data = {date:f.date, type:f.type, name:f.name.trim() || (f.type === 'off' ? '停班' : '補班'), asWeekday:f.type === 'work' ? (+f.as || 1) : null};
+    const existed = !!S.customDays[f.date];
+    write('customDays', f.date, data).catch(() => {});
+    toast(existed ? '已更新這一天的設定' : '已加入');
+    ui.day = {date:'', type:f.type, name:'', as:'1', err:''};
+    render();
+  } else if (form.id === 'person-form') {
+    const name = ui.newPerson.trim(); if (!name) return;
+    const used = new Set(people().map(p => ci(p.color)));
+    let color = 0; while (used.has(color) && color < 7) color++;
+    editSettings(s => { s.people.push({id:'p' + rid(), name, color}); });
+    ui.newPerson = ''; render();
+    const inp = document.getElementById('new-person'); if (inp) inp.focus();
+  } else if (form.id === 'st-form') {
+    const f = ui.st, sl = slots();
+    const i = sl.findIndex(s => s.id === f.from), j = sl.findIndex(s => s.id === f.to);
+    f.err = '';
+    if (!f.worker.trim()) f.err = '請填實際上班者。';
+    else if (i < 0 || j < 0 || j < i) f.err = '結束時間要晚於開始時間。';
+    if (f.err) { render(); return; }
+    const ids = sl.slice(i, j + 1).map(s => s.id);
+    editSched(s => { s.standins = (Array.isArray(s.standins) ? s.standins : []).concat([{id:'st' + rid(), wd:+f.wd || 5, slots:ids, worker:f.worker.trim(), note:f.note.trim()}]); });
+    ui.st = {wd:f.wd, from:f.from, to:f.to, worker:'', note:'', err:''};
+    toast('已加入，時數總表會顯示備註'); render();
+  } else if (form.id === 'slot-form') {
+    const {start, end} = ui.newSlot;
+    ui.slotErr = '';
+    if (!(toMin(end) > toMin(start))) { ui.slotErr = '請填入開始與結束時間，結束要晚於開始。'; render(); return; }
+    editSettings(s => { s.slots.push({id:'s' + rid(), start, end}); });
+    ui.newSlot = {start:'', end:''}; render();
+  }
+});
+
+/* 排班：點一下或按住拖曳 */
+let dragging = false, stroke = null;
+function strokeFor(cell){
+  const sc = S.schedules[ui.sel]; const cur = sc && sc.grid && sc.grid[cell.dataset.wd] && sc.grid[cell.dataset.wd][cell.dataset.slot];
+  if (!ui.paint) return {set:false};
+  return {set: cur !== ui.paint};
+}
+function applyPaint(cell, m){
+  if (!ui.sel || !S.schedules[ui.sel]) return;
+  const wd = cell.dataset.wd, sid = cell.dataset.slot, pid = m.set ? ui.paint : '';
+  if (!S.schedules[ui.sel].grid || Object.isFrozen(S.schedules[ui.sel]) || Object.isFrozen(S.schedules[ui.sel].grid)) S.schedules[ui.sel] = clone(S.schedules[ui.sel]);
+  const sc = S.schedules[ui.sel]; sc.grid = sc.grid || {};
+  if (!sc.grid[wd] || Object.isFrozen(sc.grid[wd])) sc.grid[wd] = Object.assign({}, sc.grid[wd] || {});
+  const cur = sc.grid[wd][sid] || '';
+  if (cur === pid) return;
+  if (pid) sc.grid[wd][sid] = pid; else delete sc.grid[wd][sid];
+  dirty[ui.sel] = ++dirtyVer;
+  const p = personById(pid);
+  cell.innerHTML = cellInner(p, cell.dataset.st || '');
+  cell.classList.toggle('on', !!p);
+  cell.setAttribute('style', p ? pc(p) : '');
+  cell.setAttribute('aria-label', cell.getAttribute('aria-label').replace(/：.*$/, '：' + (p ? p.name : '空')));
+  const wk = document.getElementById('weekly'); if (wk) wk.innerHTML = weeklyHTML(sc);
+}
+function flushPaint(){ editSched(() => {}, 500); }
+let lastPointer = '';
+main.addEventListener('pointerdown', e => {
+  lastPointer = e.pointerType || '';
+  const cell = e.target.closest('.cell'); if (!cell || !canWrite || cell.disabled || e.button > 0) return;
+  if (e.pointerType !== 'mouse') return; // 觸控：用 click 處理，滑動捲動表格時不會誤排
+  e.preventDefault();
+  const a = document.activeElement; if (a && a !== document.body && a.matches('input,select,textarea')) a.blur();
+  stroke = strokeFor(cell); applyPaint(cell, stroke); dragging = true;
+});
+main.addEventListener('pointerover', e => { if (!dragging) return; const cell = e.target.closest('.cell'); if (cell) applyPaint(cell, stroke); });
+window.addEventListener('pointerup', () => { if (dragging) { dragging = false; flushPaint(); } });
+
+boot();
+})();
+</script>
+
+</body>
+</html>
