@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>所辦時數表</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,6 +11,7 @@
 <style>
 /* Layout: office ledger — one 1120px column, ruled header, underlined tabs, hairline tables; holidays printed in calendar red */
 :root{
+  color-scheme:light;
   --bg:#F1F4F3; --surface:#FFFFFF; --surface-2:#E7ECEA; --ink:#16201D; --muted:#56635E;
   --line:#D3DBD7; --line-strong:#A9B5B0;
   --accent:#1B5E66; --accent-ink:#FFFFFF; --accent-soft:#DDEBEC;
@@ -19,24 +21,6 @@
   --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   --f-data:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
   --r:6px;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#111715; --surface:#19211F; --surface-2:#222C29; --ink:#E5ECE9; --muted:#9BA9A3;
-    --line:#2E3A36; --line-strong:#4A5853;
-    --accent:#6CC3C9; --accent-ink:#0A1A1C; --accent-soft:#1D3537;
-    --holiday:#FF7B6B; --holiday-soft:#3A201C; --warn:#F2B552; --warn-soft:#36290F; --ok:#5CC38A;
-    --p0:#71A9E8; --p1:#F0975C; --p2:#5CC38A; --p3:#C38DE2; --p4:#E2B84A; --p5:#F06C9C; --p6:#4FC8D3; --p7:#A3B2C2;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#111715; --surface:#19211F; --surface-2:#222C29; --ink:#E5ECE9; --muted:#9BA9A3;
-  --line:#2E3A36; --line-strong:#4A5853;
-  --accent:#6CC3C9; --accent-ink:#0A1A1C; --accent-soft:#1D3537;
-  --holiday:#FF7B6B; --holiday-soft:#3A201C; --warn:#F2B552; --warn-soft:#36290F; --ok:#5CC38A;
-  --p0:#71A9E8; --p1:#F0975C; --p2:#5CC38A; --p3:#C38DE2; --p4:#E2B84A; --p5:#F06C9C; --p6:#4FC8D3; --p7:#A3B2C2;
-  color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{margin:0}
